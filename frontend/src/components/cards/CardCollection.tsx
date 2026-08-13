@@ -1,4 +1,3 @@
-import React from "react";
 import type { IStories } from "../stories/stories.view.component";
 import StoryTradingCard, {
   getStoryCardRank,
@@ -11,11 +10,11 @@ interface CardCollectionProps {
   onSelectStory: (story: IStories) => void;
 }
 
-const CardCollection: React.FC<CardCollectionProps> = ({
+const CardCollection = ({
   stories,
   selectedStoryId,
   onSelectStory,
-}) => {
+}: CardCollectionProps) => {
   const sortedStories = [...stories].sort(
     (a, b) =>
       getStoryCardRank(getStoryCardRarity(b.content)) -
@@ -68,7 +67,7 @@ const CardCollection: React.FC<CardCollectionProps> = ({
               }`}
             >
               <StoryTradingCard story={story} compact />
-              <p className="mt-2 line-clamp-1 text-xs font-bold text-slate-200">
+              <p className="mt-2 line-clamp-2 break-words text-xs font-bold text-slate-200 overflow-hidden text-ellipsis">
                 {story.title}
               </p>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">

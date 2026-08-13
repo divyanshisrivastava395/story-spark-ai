@@ -1,5 +1,4 @@
-import React, { useMemo, useRef, useState, useEffect } from "react";
-import html2canvas from "html2canvas";
+import { useMemo, useRef, useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import type { IStories } from "../stories/stories.view.component";
 import { getWordCount } from "../stories/stories.utils";
@@ -113,11 +112,11 @@ interface StoryTradingCardProps {
   onClose?: () => void;
 }
 
-const StoryTradingCard: React.FC<StoryTradingCardProps> = ({
+const StoryTradingCard = ({
   story,
   compact = false,
   onClose,
-}) => {
+}: StoryTradingCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const rarity = getStoryCardRarity(story.content);
   const [isBookmarked, setIsBookmarked] = useState(() => isSessionBookmarked(story.uuid));
@@ -151,7 +150,8 @@ const StoryTradingCard: React.FC<StoryTradingCardProps> = ({
       setIsCopied(true);
       toast.success("Story copied to clipboard!");
       setTimeout(() => setIsCopied(false), 2000);
-    } catch {
+    } catch (error) {
+      console.error("Failed to copy story text", error);
       toast.error("Could not copy story text.");
     }
   };
@@ -248,7 +248,7 @@ const StoryTradingCard: React.FC<StoryTradingCardProps> = ({
               <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/50">
                 StorySpark Card
               </p>
-              <h3 className="line-clamp-1 text-lg font-black text-white">
+              <h3 className="line-clamp-2 break-words text-lg font-black text-white overflow-hidden text-ellipsis">
                 {story.title}
               </h3>
             </div>

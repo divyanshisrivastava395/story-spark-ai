@@ -9,7 +9,9 @@ import { ProfileSettingComponent } from "./profile.setting.component";
 import { ProfileSavedStoriesSection } from "./profile.saved_stories.component";
 import { WriterApplicationForm } from "./writer_application.form";
 import AuthContext from "../../auth.context";
-import { instance } from "../../../helpers/axios/axionInstance";
+import { ProfileCompletionIndicator } from "./ProfileCompletionIndicator";
+import { instance } from "../../../helpers/axios/axiosInstance";
+
 
 const ProfileComponent = () => {
   const { data, isLoading } = useGetProfileInfoQuery();
@@ -25,7 +27,8 @@ const ProfileComponent = () => {
       if (result) {
         toast.success("Profile updated successfully.");
       }
-    } catch {
+    } catch (error) {
+      console.error("Failed to update profile", error);
       toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
@@ -50,7 +53,8 @@ const ProfileComponent = () => {
       await instance.delete(`/user/${data._id}`);
       toast.success("Account deleted successfully.");
       auth?.logout();
-    } catch {
+    } catch (error) {
+      console.error("Failed to delete account", error);
       toast.error("Unable to delete account. Please try again.");
     } finally {
       setDeleting(false);
@@ -138,10 +142,10 @@ const ProfileComponent = () => {
       {data && (
         <>
           <ProfileCompletionIndicator
-          name={data.name}
-          bio={data.bio}
-          avatar={data.avatar}
-          socialLinks={data.socialLinks}
+            name={data.name}
+            bio={data.profile?.bio}
+            avatar={data.profile?.avatar}
+            socialLinks={data.profile?.social}
           />
 
           <ProfileSettingComponent

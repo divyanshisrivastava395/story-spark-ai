@@ -1,5 +1,10 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import config from "../../../config";
+import {
+  safeParseAIResponse,
+  CharacterNetworkResponseSchema,
+  type CharacterNetworkResponse,
+} from "../ai";
 
 export interface ICharacter {
   id: string;
@@ -20,6 +25,8 @@ export interface IRelationship {
 export interface ICharacterNetworkResponse {
   characters: ICharacter[];
   relationships: IRelationship[];
+  fallback?: boolean;
+  fallbackMessage?: string;
 }
 
 const COMMON_STOP_WORDS = new Set([
@@ -40,10 +47,14 @@ const COMMON_STOP_WORDS = new Set([
 
 // Offline fallback extractor using regex and heuristics
 export function extractCharacterNetworkOffline(content: string): ICharacterNetworkResponse {
-  if (!content || !content.trim()) {
-    return { characters: [], relationships: [] };
+ if (!content || !content.trim()) {
+    return {
+      characters: [],
+      relationships: [],
+      fallback: true,
+      fallbackMessage: "No story content provided to analyze.",
+    };
   }
-
   // 1. Sentence-based split
   const sentences = content.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
   
@@ -88,7 +99,7 @@ export function extractCharacterNetworkOffline(content: string): ICharacterNetwo
     name => rawNamesCount[name] >= minAppearances
   );
 
-  if (filteredNames.length === 0) {
+ if (filteredNames.length === 0) {
     return {
       characters: [
         { id: "hero", name: "Hero", appearanceCount: 5, importanceScore: 80 },
@@ -103,7 +114,9 @@ export function extractCharacterNetworkOffline(content: string): ICharacterNetwo
           strength: 70,
           interactionCount: 3
         }
-      ]
+      ],
+      fallback: true,
+      fallbackMessage: "No characters detected. Try using proper capitalization for character names.",
     };
   }
 
@@ -216,16 +229,15 @@ Return ONLY valid JSON format containing:
 
     const response = await model.generateContent(prompt);
     const text = response.response.text();
-    const trimmed = text.trim();
-    const cleanJson = trimmed.startsWith("```")
-      ? trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim()
-      : trimmed;
 
-    const parsed = JSON.parse(cleanJson);
-    if (Array.isArray(parsed?.characters) && Array.isArray(parsed?.relationships)) {
-      return parsed as ICharacterNetworkResponse;
-    }
-    throw new Error("Invalid structure returned from Gemini");
+    const parsed = safeParseAIResponse<CharacterNetworkResponse>(
+      text,
+      CharacterNetworkResponseSchema,
+      extractCharacterNetworkOffline(content),
+      { label: "Gemini character network" }
+    );
+
+    return parsed;
   } catch (error) {
     console.error("[AI] Gemini character network analysis failed:", error);
     console.log("[AI] Executing fallback offline character network extraction.");
